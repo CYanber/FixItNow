@@ -1,0 +1,61 @@
+import { Routes, Route, Link } from 'react-router-dom';
+import ProtectedRoute, { HomeRedirect } from './ProtectedRoute.jsx';
+import { useAuth, dashboardPath } from './AuthContext.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import CustomerDashboard from './pages/CustomerDashboard.jsx';
+import ProviderDashboard from './pages/ProviderDashboard.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+
+function Unauthorized() {
+  const { user } = useAuth();
+  return (
+    <div className="center-screen">
+      <div className="card narrow">
+        <h2>Access denied</h2>
+        <p>You do not have permission to view that page.</p>
+        <Link className="btn" to={user ? dashboardPath(user.role) : '/login'}>
+          Go to my dashboard
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/unauthorized" element={<Unauthorized />} />
+
+      <Route
+        path="/customer"
+        element={
+          <ProtectedRoute roles={['CUSTOMER']}>
+            <CustomerDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/provider"
+        element={
+          <ProtectedRoute roles={['PROVIDER']}>
+            <ProviderDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute roles={['ADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route path="*" element={<HomeRedirect />} />
+    </Routes>
+  );
+}
