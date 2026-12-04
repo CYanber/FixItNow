@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import DashboardLayout from '../components/DashboardLayout.jsx';
 
@@ -24,6 +25,20 @@ export default function ProviderDashboard() {
               ? 'Your account is verified. You can appear in customer searches.'
               : 'Your account is pending admin verification. You will appear in searches once verified.'}
           </div>
+          <div className="stats">
+            <div className="stat">
+              <div className="stat-num">{data.pendingRequests}</div>
+              <div>Requests waiting for you</div>
+            </div>
+          </div>
+          <p>
+            <Link className="btn" to="/provider/bookings">View booking requests</Link>
+          </p>
+          {data.user.services.length === 0 && (
+            <div className="alert warn">
+              Customers cannot book you yet. <Link to="/profile">Choose the services you offer</Link>.
+            </div>
+          )}
         </>
       )}
     </DashboardLayout>

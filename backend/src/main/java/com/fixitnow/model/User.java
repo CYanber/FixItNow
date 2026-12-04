@@ -1,6 +1,7 @@
 package com.fixitnow.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** Stored as a document in the Firestore "users" collection; the mapping is in UserRepository. */
 public class User {
@@ -15,7 +16,11 @@ public class User {
     private boolean verified;
     private boolean enabled = true;
     private LocalDateTime createdAt;
+    /** Services a provider offers. Empty for other roles. */
+    private List<ServiceType> services = List.of();
 
+    public List<ServiceType> getServices() { return services; }
+    public void setServices(List<ServiceType> services) { this.services = services; }
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getFullName() { return fullName; }

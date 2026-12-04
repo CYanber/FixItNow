@@ -37,6 +37,7 @@ export default function AdminDashboard() {
           <div className="stat"><div className="stat-num">{stats.customers}</div>Customers</div>
           <div className="stat"><div className="stat-num">{stats.providers}</div>Providers</div>
           <div className="stat"><div className="stat-num">{stats.pendingProviders}</div>Pending verification</div>
+          <div className="stat"><div className="stat-num">{stats.totalBookings}</div>Bookings</div>
         </div>
       )}
 

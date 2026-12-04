@@ -1,12 +1,15 @@
 package com.fixitnow.config;
 
 import com.fixitnow.model.Role;
+import com.fixitnow.model.ServiceType;
 import com.fixitnow.model.User;
 import com.fixitnow.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * Creates the first admin (admins cannot self-register) and optional demo accounts.
@@ -50,6 +53,9 @@ public class DataSeeder implements CommandLineRunner {
         u.setPasswordHash(passwordEncoder.encode(rawPassword));
         u.setRole(role);
         u.setVerified(verified);
+        if (role == Role.PROVIDER) {
+            u.setServices(List.of(ServiceType.PLUMBING, ServiceType.ELECTRICAL));
+        }
         userRepository.create(u);
     }
 }

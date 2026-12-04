@@ -1,6 +1,6 @@
 # FixItNow – Local Home Service Booking Platform
 
-**Project Development Increment 1: User Accounts and Authentication**
+**Project Development Increment 2: User Profile and Service Booking**
 
 FixItNow connects households with local service providers (plumbers, electricians, aircon technicians, cleaners).
 This increment implements the core account module: **registration, login/logout, and role-based dashboards**
@@ -18,6 +18,17 @@ for the three SRS roles: **Customer, Provider, Admin**.
 
 Admin dashboard also lets the admin see all users and verify pending providers (SRS objective 6). Menu items for later
 increments (search, bookings, payments, reviews) are shown disabled.
+
+## Service Booking (core feature)
+
+| Role | What they can do |
+|---|---|
+| Customer | Book a verified provider; view, edit (while pending), cancel, and delete (once cancelled or declined) their bookings |
+| Provider | View requests sent to them; accept, decline, and mark accepted jobs completed |
+| Admin | View all bookings |
+
+Rules: hourly slots 08:00-17:00, in the future, up to 90 days ahead; one active booking per provider per slot.
+Providers must be verified **and** choose their services under **My Profile** before customers can book them.
 
 ## Prerequisites
 
@@ -100,6 +111,14 @@ You can also create new Customer/Provider accounts from the Register page. Set `
 | GET | `/api/provider/dashboard` | PROVIDER |
 | GET | `/api/admin/dashboard`, `/api/admin/users` | ADMIN |
 | PATCH | `/api/admin/providers/{id}/verify` | ADMIN |
+| GET, PUT | `/api/profile` | Authenticated |
+| GET | `/api/customer/providers` | CUSTOMER |
+| GET, POST | `/api/customer/bookings` | CUSTOMER |
+| PUT, DELETE | `/api/customer/bookings/{id}` | CUSTOMER |
+| PATCH | `/api/customer/bookings/{id}/cancel` | CUSTOMER |
+| GET | `/api/provider/bookings` | PROVIDER |
+| PATCH | `/api/provider/bookings/{id}/accept`, `/decline`, `/complete` | PROVIDER |
+| GET | `/api/admin/bookings` | ADMIN |
 
 ## Security notes
 

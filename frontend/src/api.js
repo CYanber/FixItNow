@@ -28,6 +28,16 @@ export const api = {
   logout: () => request('/auth/logout', { method: 'POST' }),
   me: () => request('/auth/me'),
   dashboard: (role) => request(`/${role.toLowerCase()}/dashboard`),
+  profile: () => request('/profile'),
+  updateProfile: (body) => request('/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  providers: () => request('/customer/providers'),
+  // role is CUSTOMER, PROVIDER or ADMIN; each reads its own list
+  bookings: (role) => request(`/${role.toLowerCase()}/bookings`),
+  createBooking: (body) => request('/customer/bookings', { method: 'POST', body: JSON.stringify(body) }),
+  updateBooking: (id, body) => request(`/customer/bookings/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  cancelBooking: (id) => request(`/customer/bookings/${id}/cancel`, { method: 'PATCH' }),
+  deleteBooking: (id) => request(`/customer/bookings/${id}`, { method: 'DELETE' }),
+  respondBooking: (id, action) => request(`/provider/bookings/${id}/${action}`, { method: 'PATCH' }),
   adminUsers: () => request('/admin/users'),
   verifyProvider: (id) => request(`/admin/providers/${id}/verify`, { method: 'PATCH' }),
 };

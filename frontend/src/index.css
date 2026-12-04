@@ -24,7 +24,8 @@ h2 { font-size: 1.2rem; }
 .content .card { max-width: none; }
 
 label { display: block; margin-bottom: 14px; font-size: 0.9rem; font-weight: 600; }
-input[type='text'], input[type='email'], input[type='password'], input[type='tel'] {
+input[type='text'], input[type='email'], input[type='password'], input[type='tel'], input[type='date'], select, textarea {
+  font-family: inherit; background: #fff;
   display: block; width: 100%; margin-top: 6px; padding: 10px 12px;
   border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;
 }
@@ -86,3 +87,15 @@ th { background: #f6f8fb; }
   nav { display: flex; overflow-x: auto; }
   .nav-item { white-space: nowrap; }
 }
+
+a.nav-item { display: block; color: inherit; text-decoration: none; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 14px; }
+label.check { font-weight: 500; margin-bottom: 6px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; align-content: start; }
+form .btn + .btn { margin-top: 8px; }
+.actions { white-space: nowrap; }
+.actions .btn + .btn { margin-left: 6px; }
+.status-pending { background: #fff4e0; color: #8a5a00; }
+.status-accepted { background: #e0f0ff; color: #0b5cad; }
+.status-completed { background: #e4f6e8; color: #1e6b32; }
+.status-declined, .status-cancelled { background: #eceef2; color: #4d5766; }

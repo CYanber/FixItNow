@@ -6,6 +6,10 @@ import Register from './pages/Register.jsx';
 import CustomerDashboard from './pages/CustomerDashboard.jsx';
 import ProviderDashboard from './pages/ProviderDashboard.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
+import Profile from './pages/Profile.jsx';
+import CustomerBookings from './pages/CustomerBookings.jsx';
+import ProviderBookings from './pages/ProviderBookings.jsx';
+import AdminBookings from './pages/AdminBookings.jsx';
 
 function Unauthorized() {
   const { user } = useAuth();
@@ -54,6 +58,11 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/customer/bookings" element={<ProtectedRoute roles={['CUSTOMER']}><CustomerBookings /></ProtectedRoute>} />
+      <Route path="/provider/bookings" element={<ProtectedRoute roles={['PROVIDER']}><ProviderBookings /></ProtectedRoute>} />
+      <Route path="/admin/bookings" element={<ProtectedRoute roles={['ADMIN']}><AdminBookings /></ProtectedRoute>} />
 
       <Route path="*" element={<HomeRedirect />} />
     </Routes>

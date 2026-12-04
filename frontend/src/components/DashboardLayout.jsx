@@ -1,25 +1,24 @@
-import { useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 
-// Navigation menus per role (SRS: customer, provider, admin).
-// Items without `active` are features for later increments and are shown disabled.
+// Navigation menus per role. Items without `to` are later increments and are shown disabled.
 const MENUS = {
   CUSTOMER: [
-    { label: 'Dashboard', active: true },
-    { label: 'Find Providers' },
-    { label: 'My Bookings' },
+    { label: 'Dashboard', to: '/customer' },
+    { label: 'My Bookings', to: '/customer/bookings' },
+    { label: 'My Profile', to: '/profile' },
     { label: 'My Reviews' },
   ],
   PROVIDER: [
-    { label: 'Dashboard', active: true },
-    { label: 'My Services' },
-    { label: 'Booking Requests' },
+    { label: 'Dashboard', to: '/provider' },
+    { label: 'Booking Requests', to: '/provider/bookings' },
+    { label: 'My Profile', to: '/profile' },
     { label: 'Earnings' },
   ],
   ADMIN: [
-    { label: 'Dashboard', active: true },
-    { label: 'Users & Verification', active: true },
-    { label: 'Bookings Overview' },
+    { label: 'Dashboard & Users', to: '/admin' },
+    { label: 'Bookings Overview', to: '/admin/bookings' },
+    { label: 'My Profile', to: '/profile' },
     { label: 'Revenue Reports' },
   ],
 };
@@ -38,15 +37,17 @@ export default function DashboardLayout({ title, children }) {
       <aside className="sidebar">
         <div className="brand">FixItNow</div>
         <nav>
-          {MENUS[user.role].map((item) => (
-            <div
-              key={item.label}
-              className={`nav-item ${item.active ? 'active' : 'disabled'}`}
-              title={item.active ? '' : 'Coming in a later increment'}
-            >
-              {item.label}
-            </div>
-          ))}
+          {MENUS[user.role].map((item) =>
+            item.to ? (
+              <NavLink key={item.label} to={item.to} end className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+                {item.label}
+              </NavLink>
+            ) : (
+              <div key={item.label} className="nav-item disabled" title="Coming in a later increment">
+                {item.label}
+              </div>
+            )
+          )}
         </nav>
       </aside>
       <div className="main">

@@ -2,6 +2,7 @@ package com.fixitnow.repository;
 
 import com.fixitnow.exception.ApiExceptions.ConflictException;
 import com.fixitnow.model.Role;
+import com.fixitnow.model.ServiceType;
 import com.fixitnow.model.User;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.Timestamp;
@@ -57,6 +58,7 @@ public class UserRepository {
         data.put("verified", user.isVerified());
         data.put("enabled", user.isEnabled());
         data.put("createdAt", now);
+        data.put("services", user.getServices().stream().map(Enum::name).toList());
 
         // Check and write in one transaction, so concurrent registrations cannot both succeed.
         boolean created = await(firestore.runTransaction(tx -> {
@@ -74,6 +76,19 @@ public class UserRepository {
         user.setId(userRef.getId());
         user.setCreatedAt(toLocal(now));
         return user;
+    }
+
+    public void updateProfile(String id, String fullName, String phone, List<ServiceType> services) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("fullName", fullName);
+        data.put("phone", phone);
+        data.put("services", services.stream().map(Enum::name).toList());
+        await(users.document(id).update(data));
+    }
+
+    public List<User> findByRole(Role role) {
+        return await(users.whereEqualTo("role", role.name()).get())
+                .getDocuments().stream().map(this::toUser).toList();
     }
 
     public void markVerified(String id) {
@@ -127,6 +142,9 @@ public class UserRepository {
         user.setEnabled(Boolean.TRUE.equals(doc.getBoolean("enabled")));
         Timestamp createdAt = doc.getTimestamp("createdAt");
         user.setCreatedAt(createdAt == null ? null : toLocal(createdAt));
+        if (doc.get("services") instanceof List<?> names) {
+            user.setServices(names.stream().map(n -> ServiceType.valueOf(String.valueOf(n))).toList());
+        }
         return user;
     }
 
