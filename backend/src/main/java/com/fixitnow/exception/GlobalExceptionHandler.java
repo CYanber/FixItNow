@@ -1,7 +1,6 @@
 package com.fixitnow.exception;
 
 import com.fixitnow.exception.ApiExceptions.*;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,12 +30,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<Map<String, Object>> handleConflict(ConflictException ex) {
         return body(HttpStatus.CONFLICT, ex.getMessage());
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException ex) {
-        // Race condition safety net for the unique email constraint.
-        return body(HttpStatus.CONFLICT, "An account with this email already exists");
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)

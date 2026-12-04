@@ -43,7 +43,7 @@ public class AuthService {
         user.setRole(req.role());
         // Providers wait for admin verification; customers need none.
         user.setVerified(req.role() != Role.PROVIDER);
-        return userRepository.save(user);
+        return userRepository.create(user);
     }
 
     public User authenticate(LoginRequest req) {

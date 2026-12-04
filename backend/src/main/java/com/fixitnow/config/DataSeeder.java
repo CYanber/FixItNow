@@ -50,6 +50,6 @@ public class DataSeeder implements CommandLineRunner {
         u.setPasswordHash(passwordEncoder.encode(rawPassword));
         u.setRole(role);
         u.setVerified(verified);
-        userRepository.save(u);
+        userRepository.create(u);
     }
 }

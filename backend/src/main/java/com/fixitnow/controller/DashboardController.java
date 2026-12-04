@@ -33,8 +33,7 @@ public class DashboardController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("user", UserResponse.from(user));
         body.put("greeting", "Welcome, " + user.getFullName() + "!");
-        body.put("verifiedProviders", userRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(u -> u.getRole() == Role.PROVIDER && u.isVerified()).count());
+        body.put("verifiedProviders", userRepository.countByRoleAndVerified(Role.PROVIDER, true));
         return body;
     }
 
@@ -56,8 +55,7 @@ public class DashboardController {
         body.put("totalUsers", userRepository.count());
         body.put("customers", userRepository.countByRole(Role.CUSTOMER));
         body.put("providers", userRepository.countByRole(Role.PROVIDER));
-        body.put("pendingProviders", userRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(u -> u.getRole() == Role.PROVIDER && !u.isVerified()).count());
+        body.put("pendingProviders", userRepository.countByRoleAndVerified(Role.PROVIDER, false));
         return body;
     }
 
@@ -67,14 +65,15 @@ public class DashboardController {
     }
 
     @PatchMapping("/admin/providers/{id}/verify")
-    public UserResponse verifyProvider(@PathVariable Long id) {
+    public UserResponse verifyProvider(@PathVariable String id) {
         User provider = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("User not found"));
         if (provider.getRole() != Role.PROVIDER) {
             throw new BadRequestException("Only provider accounts can be verified");
         }
+        userRepository.markVerified(id);
         provider.setVerified(true);
-        return UserResponse.from(userRepository.save(provider));
+        return UserResponse.from(provider);
     }
 
     private User current(Authentication auth) {
