@@ -24,11 +24,13 @@ increments (search, bookings, payments, reviews) are shown disabled.
 | Role | What they can do |
 |---|---|
 | Customer | Book a verified provider; view, edit (while pending), cancel, and delete (once cancelled or declined) their bookings |
-| Provider | View requests sent to them; accept, decline, and mark accepted jobs completed |
-| Admin | View all bookings |
+| Provider | View requests sent to them; accept, decline, and mark accepted jobs completed; see earnings from paid jobs |
+| Admin | View all bookings; revenue report (total, by service, by provider) |
 
-Rules: hourly slots 08:00-17:00, in the future, up to 90 days ahead; one active booking per provider per slot.
-Providers must be verified **and** choose their services under **My Profile** before customers can book them.
+| Customer | Find providers by service, minimum rating and maximum price; pay a completed booking (demo payment) and get a receipt; rate a completed booking once (1-5 stars) |
+
+Rules: a booking can be paid once and reviewed once, and only after the provider marks it completed. The payment is a demo: it records the method and issues a receipt number, no money moves. Hourly slots 08:00-17:00, in the future, up to 90 days ahead; one active booking per provider per slot.
+Providers must be verified **and** choose or add their own services and set a rate per visit under **My Profile** before customers can book them.
 
 ## Prerequisites
 
@@ -112,10 +114,15 @@ You can also create new Customer/Provider accounts from the Register page. Set `
 | GET | `/api/admin/dashboard`, `/api/admin/users` | ADMIN |
 | PATCH | `/api/admin/providers/{id}/verify` | ADMIN |
 | GET, PUT | `/api/profile` | Authenticated |
-| GET | `/api/customer/providers` | CUSTOMER |
+| GET | `/api/customer/services` | CUSTOMER |
+| GET | `/api/customer/providers?service=&minRating=&maxPrice=` | CUSTOMER |
 | GET, POST | `/api/customer/bookings` | CUSTOMER |
 | PUT, DELETE | `/api/customer/bookings/{id}` | CUSTOMER |
 | PATCH | `/api/customer/bookings/{id}/cancel` | CUSTOMER |
+| POST | `/api/customer/bookings/{id}/review` | CUSTOMER |
+| PATCH | `/api/customer/bookings/{id}/pay` | CUSTOMER |
+| GET | `/api/provider/earnings` | PROVIDER |
+| GET | `/api/admin/revenue` | ADMIN |
 | GET | `/api/provider/bookings` | PROVIDER |
 | PATCH | `/api/provider/bookings/{id}/accept`, `/decline`, `/complete` | PROVIDER |
 | GET | `/api/admin/bookings` | ADMIN |

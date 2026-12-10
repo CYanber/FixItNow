@@ -34,9 +34,9 @@ export default function ProviderDashboard() {
           <p>
             <Link className="btn" to="/provider/bookings">View booking requests</Link>
           </p>
-          {data.user.services.length === 0 && (
+          {(data.user.services.length === 0 || !data.user.rate) && (
             <div className="alert warn">
-              Customers cannot book you yet. <Link to="/profile">Choose the services you offer</Link>.
+              Customers cannot book you yet. <Link to="/profile">Choose your services and set your rate</Link>.
             </div>
           )}
         </>

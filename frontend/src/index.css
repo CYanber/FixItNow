@@ -24,7 +24,7 @@ h2 { font-size: 1.2rem; }
 .content .card { max-width: none; }
 
 label { display: block; margin-bottom: 14px; font-size: 0.9rem; font-weight: 600; }
-input[type='text'], input[type='email'], input[type='password'], input[type='tel'], input[type='date'], select, textarea {
+input[type='text'], input[type='email'], input[type='password'], input[type='tel'], input[type='date'], input[type='number'], select, textarea {
   font-family: inherit; background: #fff;
   display: block; width: 100%; margin-top: 6px; padding: 10px 12px;
   border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;
@@ -99,3 +99,11 @@ form .btn + .btn { margin-top: 8px; }
 .status-accepted { background: #e0f0ff; color: #0b5cad; }
 .status-completed { background: #e4f6e8; color: #1e6b32; }
 .status-declined, .status-cancelled { background: #eceef2; color: #4d5766; }
+
+.receipt { border-left: 4px solid #2563b8; }
+@media print { .sidebar, .topbar, .btn, form:not(.keep) { display: none !important; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { background: #e8f0fb; color: #1d4f91; border-radius: 14px; padding: 3px 4px 3px 11px; font-size: 13px; }
+.chip button { border: 0; background: none; cursor: pointer; font-size: 15px; color: inherit; padding: 0 6px; }
+button.link { border: 0; background: none; color: #2563b8; cursor: pointer; text-decoration: underline; margin-right: 8px; padding: 0; font: inherit; }

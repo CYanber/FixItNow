@@ -1,7 +1,6 @@
 package com.fixitnow.config;
 
 import com.fixitnow.model.Role;
-import com.fixitnow.model.ServiceType;
 import com.fixitnow.model.User;
 import com.fixitnow.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,7 +53,8 @@ public class DataSeeder implements CommandLineRunner {
         u.setRole(role);
         u.setVerified(verified);
         if (role == Role.PROVIDER) {
-            u.setServices(List.of(ServiceType.PLUMBING, ServiceType.ELECTRICAL));
+            u.setServices(List.of("Plumbing", "Electrical"));
+            u.setRate(500);
         }
         userRepository.create(u);
     }

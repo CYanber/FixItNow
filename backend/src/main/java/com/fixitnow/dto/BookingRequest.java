@@ -1,6 +1,5 @@
 package com.fixitnow.dto;
 
-import com.fixitnow.model.ServiceType;
 import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
@@ -11,8 +10,9 @@ public record BookingRequest(
         @Pattern(regexp = "^$|^[A-Za-z0-9]+$", message = "Choose a provider from the list")
         String providerId,
 
-        @NotNull(message = "Choose a service")
-        ServiceType serviceType,
+        @NotBlank(message = "Choose a service")
+        @Size(max = 30, message = "Service name is too long")
+        String serviceType,
 
         @NotNull(message = "Choose a date")
         LocalDate date,

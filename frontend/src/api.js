@@ -30,7 +30,13 @@ export const api = {
   dashboard: (role) => request(`/${role.toLowerCase()}/dashboard`),
   profile: () => request('/profile'),
   updateProfile: (body) => request('/profile', { method: 'PUT', body: JSON.stringify(body) }),
-  providers: () => request('/customer/providers'),
+  services: () => request('/customer/services'),
+  providers: (q = {}) => {
+    const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== '' && v != null)).toString();
+    return request('/customer/providers' + (s ? `?${s}` : ''));
+  },
+  reviewBooking: (id, body) => request(`/customer/bookings/${id}/review`, { method: 'POST', body: JSON.stringify(body) }),
+  payBooking: (id, body) => request(`/customer/bookings/${id}/pay`, { method: 'PATCH', body: JSON.stringify(body) }),
   // role is CUSTOMER, PROVIDER or ADMIN; each reads its own list
   bookings: (role) => request(`/${role.toLowerCase()}/bookings`),
   createBooking: (body) => request('/customer/bookings', { method: 'POST', body: JSON.stringify(body) }),
@@ -38,6 +44,8 @@ export const api = {
   cancelBooking: (id) => request(`/customer/bookings/${id}/cancel`, { method: 'PATCH' }),
   deleteBooking: (id) => request(`/customer/bookings/${id}`, { method: 'DELETE' }),
   respondBooking: (id, action) => request(`/provider/bookings/${id}/${action}`, { method: 'PATCH' }),
+  earnings: () => request('/provider/earnings'),
+  revenue: () => request('/admin/revenue'),
   adminUsers: () => request('/admin/users'),
   verifyProvider: (id) => request(`/admin/providers/${id}/verify`, { method: 'PATCH' }),
 };

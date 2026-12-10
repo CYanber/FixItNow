@@ -2,7 +2,11 @@ package com.fixitnow.controller;
 
 import com.fixitnow.dto.BookingRequest;
 import com.fixitnow.dto.BookingResponse;
+import com.fixitnow.dto.EarningsResponse;
+import com.fixitnow.dto.PayRequest;
+import com.fixitnow.dto.RevenueReport;
 import com.fixitnow.dto.ProviderOption;
+import com.fixitnow.dto.ReviewRequest;
 import com.fixitnow.exception.ApiExceptions.NotFoundException;
 import com.fixitnow.model.BookingStatus;
 import com.fixitnow.model.User;
@@ -32,9 +36,16 @@ public class BookingController {
         this.userRepository = userRepository;
     }
 
+    @GetMapping("/customer/services")
+    public List<String> services() {
+        return bookingService.serviceNames();
+    }
+
     @GetMapping("/customer/providers")
-    public List<ProviderOption> providers() {
-        return bookingService.availableProviders();
+    public List<ProviderOption> providers(@RequestParam(required = false) String service,
+                                          @RequestParam(required = false) Double minRating,
+                                          @RequestParam(required = false) Integer maxPrice) {
+        return bookingService.searchProviders(service, minRating, maxPrice);
     }
 
     @GetMapping("/customer/bookings")
@@ -56,6 +67,18 @@ public class BookingController {
     @PatchMapping("/customer/bookings/{id}/cancel")
     public BookingResponse cancel(Authentication auth, @PathVariable String id) {
         return bookingService.cancel(current(auth), id);
+    }
+
+    @PostMapping("/customer/bookings/{id}/review")
+    public BookingResponse review(Authentication auth, @PathVariable String id,
+                                  @Valid @RequestBody ReviewRequest request) {
+        return bookingService.review(current(auth), id, request);
+    }
+
+    @PatchMapping("/customer/bookings/{id}/pay")
+    public BookingResponse pay(Authentication auth, @PathVariable String id,
+                               @Valid @RequestBody PayRequest request) {
+        return bookingService.pay(current(auth), id, request);
     }
 
     @DeleteMapping("/customer/bookings/{id}")
@@ -82,6 +105,16 @@ public class BookingController {
     @PatchMapping("/provider/bookings/{id}/complete")
     public BookingResponse complete(Authentication auth, @PathVariable String id) {
         return bookingService.respond(current(auth), id, BookingStatus.COMPLETED);
+    }
+
+    @GetMapping("/provider/earnings")
+    public EarningsResponse earnings(Authentication auth) {
+        return bookingService.earnings(current(auth));
+    }
+
+    @GetMapping("/admin/revenue")
+    public RevenueReport revenue() {
+        return bookingService.revenue();
     }
 
     @GetMapping("/admin/bookings")

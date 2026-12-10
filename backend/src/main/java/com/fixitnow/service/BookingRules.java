@@ -50,6 +50,24 @@ public final class BookingRules {
         }
     }
 
+    public static void checkReviewable(BookingStatus current, Integer existingRating) {
+        if (current != BookingStatus.COMPLETED) {
+            throw new ConflictException("You can review a booking only after it is completed");
+        }
+        if (existingRating != null) {
+            throw new ConflictException("You already reviewed this booking");
+        }
+    }
+
+    public static void checkPayable(BookingStatus current, String receiptNo) {
+        if (current != BookingStatus.COMPLETED) {
+            throw new ConflictException("Only completed bookings can be paid");
+        }
+        if (receiptNo != null) {
+            throw new ConflictException("This booking is already paid");
+        }
+    }
+
     public static void checkDeletable(BookingStatus current) {
         if (current != BookingStatus.CANCELLED && current != BookingStatus.DECLINED) {
             throw new ConflictException("Only cancelled or declined bookings can be deleted");

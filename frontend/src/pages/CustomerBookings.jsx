@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import BookingTable from '../components/BookingTable.jsx';
 import DashboardLayout from '../components/DashboardLayout.jsx';
-import { SERVICES, TIMES } from '../services.js';
+import { TIMES, METHODS, stars } from '../services.js';
 
 const EMPTY = { serviceType: '', providerId: '', date: '', time: '', address: '', description: '' };
 
@@ -25,7 +26,15 @@ function validate(f) {
 export default function CustomerBookings() {
   const [bookings, setBookings] = useState([]);
   const [providers, setProviders] = useState([]);
-  const [form, setForm] = useState(EMPTY);
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({
+    ...EMPTY,
+    serviceType: params.get('service') || '',
+    providerId: params.get('providerId') || '',
+  });
+  const [panel, setPanel] = useState(null); // { type: 'rate' | 'pay' | 'receipt', booking }
+  const [rating, setRating] = useState({ rating: '', comment: '' });
+  const [method, setMethod] = useState('GCASH');
   const [editingId, setEditingId] = useState(null);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
@@ -44,6 +53,7 @@ export default function CustomerBookings() {
     load();
   }, []);
 
+  const serviceNames = [...new Set(providers.flatMap((p) => p.services))].sort();
   const matching = providers.filter((p) => p.services.includes(form.serviceType));
   const maxDate = new Date();
   maxDate.setDate(maxDate.getDate() + 90);
@@ -115,6 +125,36 @@ export default function CustomerBookings() {
     }
   };
 
+  const openPanel = (type, booking) => {
+    setPanel({ type, booking });
+    setRating({ rating: '', comment: '' });
+    setError('');
+    setSuccess('');
+  };
+
+  const submitRating = async (e) => {
+    e.preventDefault();
+    if (!rating.rating) return setError('Choose a rating from 1 to 5');
+    const ok = await run(
+      () => api.reviewBooking(panel.booking.id, { rating: Number(rating.rating), comment: rating.comment }),
+      'Thank you! Your review was saved.'
+    );
+    if (ok) setPanel(null);
+  };
+
+  const submitPayment = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const paid = await api.payBooking(panel.booking.id, { method });
+      setSuccess('Payment recorded.');
+      setPanel({ type: 'receipt', booking: paid });
+    } catch (err) {
+      setError(err.message);
+    }
+    await load();
+  };
+
   const fieldError = (name) => errors[name] && <span className="field-error">{errors[name]}</span>;
 
   return (
@@ -129,8 +169,8 @@ export default function CustomerBookings() {
             Service
             <select name="serviceType" value={form.serviceType} onChange={onChange}>
               <option value="">Select…</option>
-              {Object.entries(SERVICES).map(([key, name]) => (
-                <option key={key} value={key}>{name}</option>
+              {serviceNames.map((name) => (
+                <option key={name} value={name}>{name}</option>
               ))}
             </select>
             {fieldError('serviceType')}
@@ -140,7 +180,7 @@ export default function CustomerBookings() {
             <select name="providerId" value={form.providerId} onChange={onChange} disabled={!form.serviceType}>
               <option value="">Select…</option>
               {matching.map((p) => (
-                <option key={p.id} value={p.id}>{p.fullName}</option>
+                <option key={p.id} value={p.id}>{p.fullName} (₱{p.rate})</option>
               ))}
             </select>
             {form.serviceType && matching.length === 0 && (
@@ -184,6 +224,64 @@ export default function CustomerBookings() {
         )}
       </form>
 
+      {panel && (
+        <div className="card receipt">
+          {panel.type === 'rate' && (
+            <form onSubmit={submitRating} noValidate>
+              <h2>Rate {panel.booking.providerName}</h2>
+              <label>
+                Rating
+                <select value={rating.rating} onChange={(e) => setRating({ ...rating, rating: e.target.value })}>
+                  <option value="">Select…</option>
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>{stars(n)} ({n})</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Comment (optional)
+                <textarea rows={3} maxLength={300} value={rating.comment} onChange={(e) => setRating({ ...rating, comment: e.target.value })} />
+              </label>
+              <button className="btn">Submit review</button>
+              <button type="button" className="btn secondary" onClick={() => setPanel(null)}>Close</button>
+            </form>
+          )}
+          {panel.type === 'pay' && (
+            <form onSubmit={submitPayment}>
+              <h2>Pay ₱{panel.booking.price}</h2>
+              <p className="muted">
+                {panel.booking.serviceType} by {panel.booking.providerName}. This is a demo payment: no real money is charged.
+              </p>
+              <label>
+                Payment method
+                <select value={method} onChange={(e) => setMethod(e.target.value)}>
+                  {Object.entries(METHODS).map(([key, name]) => (
+                    <option key={key} value={key}>{name}</option>
+                  ))}
+                </select>
+              </label>
+              <button className="btn">Pay now</button>
+              <button type="button" className="btn secondary" onClick={() => setPanel(null)}>Close</button>
+            </form>
+          )}
+          {panel.type === 'receipt' && (
+            <div>
+              <h2>Receipt {panel.booking.receiptNo}</h2>
+              <p>Paid on {panel.booking.paidAt?.replace('T', ' ')}</p>
+              <p>
+                {panel.booking.serviceType} on {panel.booking.date} {panel.booking.time}<br />
+                Customer: {panel.booking.customerName}<br />
+                Provider: {panel.booking.providerName}<br />
+                Method: {METHODS[panel.booking.paymentMethod]}<br />
+                <strong>Amount paid: ₱{panel.booking.price}</strong>
+              </p>
+              <button className="btn" onClick={() => window.print()}>Print</button>
+              <button type="button" className="btn secondary" onClick={() => setPanel(null)}>Close</button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="card">
         <h2>Your bookings</h2>
         <BookingTable
@@ -195,6 +293,9 @@ export default function CustomerBookings() {
               {(b.status === 'PENDING' || b.status === 'ACCEPTED') && (
                 <button className="btn small secondary" onClick={() => cancel(b)}>Cancel</button>
               )}
+              {b.status === 'COMPLETED' && !b.receiptNo && <button className="btn small" onClick={() => openPanel('pay', b)}>Pay</button>}
+              {b.receiptNo && <button className="btn small secondary" onClick={() => openPanel('receipt', b)}>Receipt</button>}
+              {b.status === 'COMPLETED' && !b.rating && <button className="btn small secondary" onClick={() => openPanel('rate', b)}>Rate</button>}
               {(b.status === 'CANCELLED' || b.status === 'DECLINED') && (
                 <button className="btn small secondary" onClick={() => remove(b)}>Delete</button>
               )}

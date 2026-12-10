@@ -8,6 +8,9 @@ import ProviderDashboard from './pages/ProviderDashboard.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import Profile from './pages/Profile.jsx';
 import CustomerBookings from './pages/CustomerBookings.jsx';
+import FindProviders from './pages/FindProviders.jsx';
+import Earnings from './pages/Earnings.jsx';
+import RevenueReports from './pages/RevenueReports.jsx';
 import ProviderBookings from './pages/ProviderBookings.jsx';
 import AdminBookings from './pages/AdminBookings.jsx';
 
@@ -60,6 +63,9 @@ export default function App() {
       />
 
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/provider/earnings" element={<ProtectedRoute roles={['PROVIDER']}><Earnings /></ProtectedRoute>} />
+      <Route path="/admin/revenue" element={<ProtectedRoute roles={['ADMIN']}><RevenueReports /></ProtectedRoute>} />
+      <Route path="/customer/providers" element={<ProtectedRoute roles={['CUSTOMER']}><FindProviders /></ProtectedRoute>} />
       <Route path="/customer/bookings" element={<ProtectedRoute roles={['CUSTOMER']}><CustomerBookings /></ProtectedRoute>} />
       <Route path="/provider/bookings" element={<ProtectedRoute roles={['PROVIDER']}><ProviderBookings /></ProtectedRoute>} />
       <Route path="/admin/bookings" element={<ProtectedRoute roles={['ADMIN']}><AdminBookings /></ProtectedRoute>} />

@@ -13,10 +13,18 @@ import com.fixitnow.repository.BookingRepository;
 import com.fixitnow.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import com.fixitnow.dto.EarningsResponse;
+import com.fixitnow.dto.PayRequest;
+import com.fixitnow.dto.RevenueReport;
+import com.fixitnow.dto.ReviewRequest;
+
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class BookingService {
@@ -29,10 +37,36 @@ public class BookingService {
         this.userRepository = userRepository;
     }
 
-    public List<ProviderOption> availableProviders() {
+    /** Verified providers who set services and a rate, filtered by the customer's choices. */
+    public List<String> serviceNames() {
         return userRepository.findByRole(Role.PROVIDER).stream()
-                .filter(p -> p.isVerified() && p.isEnabled() && !p.getServices().isEmpty())
-                .map(p -> new ProviderOption(p.getId(), p.getFullName(), p.getServices()))
+                .filter(p -> p.isVerified() && p.isEnabled() && p.getRate() > 0)
+                .flatMap(p -> p.getServices().stream())
+                .distinct().sorted().toList();
+    }
+
+    public List<ProviderOption> searchProviders(String serviceFilter, Double minRating, Integer maxPrice) {
+        String service = serviceFilter == null || serviceFilter.isBlank() ? null : ServiceNames.normalize(serviceFilter);
+        Map<String, List<Integer>> ratings = new HashMap<>();
+        for (Booking b : bookingRepository.findAll()) {
+            if (b.rating() != null) {
+                ratings.computeIfAbsent(b.providerId(), k -> new java.util.ArrayList<>()).add(b.rating());
+            }
+        }
+        return userRepository.findByRole(Role.PROVIDER).stream()
+                .filter(p -> p.isVerified() && p.isEnabled() && !p.getServices().isEmpty() && p.getRate() > 0)
+                .filter(p -> service == null || p.getServices().contains(service))
+                .filter(p -> maxPrice == null || p.getRate() <= maxPrice)
+                .map(p -> {
+                    List<Integer> given = ratings.getOrDefault(p.getId(), List.of());
+                    Double average = given.isEmpty() ? null
+                            : Math.round(given.stream().mapToInt(Integer::intValue).average().orElse(0) * 10) / 10.0;
+                    return new ProviderOption(p.getId(), p.getFullName(), p.getServices(), p.getRate(),
+                            average, given.size());
+                })
+                .filter(o -> minRating == null || (o.averageRating() != null && o.averageRating() >= minRating))
+                .sorted(Comparator.comparing((ProviderOption o) -> o.averageRating() == null ? 0.0 : o.averageRating())
+                        .reversed().thenComparingInt(ProviderOption::rate))
                 .toList();
     }
 
@@ -79,6 +113,16 @@ public class BookingService {
         });
     }
 
+    public EarningsResponse earnings(User provider) {
+        return BookingReports.earnings(bookingRepository.findByProvider(provider.getId()));
+    }
+
+    public RevenueReport revenue() {
+        Map<String, User> cache = new HashMap<>();
+        return BookingReports.revenue(bookingRepository.findAll(),
+                id -> Optional.ofNullable(lookup(cache, id)).map(User::getFullName).orElse("Unknown"));
+    }
+
     /** Accept, decline or complete a booking assigned to this provider. */
     public BookingResponse respond(User provider, String id, BookingStatus next) {
         if (!provider.isVerified()) {
@@ -91,21 +135,61 @@ public class BookingService {
         return toResponse(bookingRepository.findById(id));
     }
 
+    public BookingResponse review(User customer, String id, ReviewRequest req) {
+        String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().trim();
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("rating", req.rating());
+        updates.put("review", comment);
+        bookingRepository.modify(id, stored -> {
+            requireOwner(stored.customerId(), customer);
+            BookingRules.checkReviewable(stored.status(), stored.rating());
+        }, updates);
+        return toResponse(bookingRepository.findById(id));
+    }
+
+    /** Simulated payment: no money moves; the payment is recorded and a receipt number is issued. */
+    public BookingResponse pay(User customer, String id, PayRequest req) {
+        Map<String, Object> updates = new HashMap<>();
+        Booking existing = bookingRepository.findById(id);
+        requireOwner(existing.customerId(), customer);
+        if (existing.price() < 1) {
+            // Booked before the provider had set a rate: price it at the provider's current rate.
+            int rate = userRepository.findById(existing.providerId()).map(User::getRate).orElse(0);
+            if (rate < 1) {
+                throw new BadRequestException("The provider has not set a rate yet, so this booking cannot be paid");
+            }
+            updates.put("price", rate);
+        }
+        updates.put("paymentMethod", req.method());
+        updates.put("receiptNo", "RCPT-" + id.substring(0, Math.min(8, id.length())).toUpperCase());
+        updates.put("paidAt", LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
+        bookingRepository.modify(id, stored -> {
+            requireOwner(stored.customerId(), customer);
+            BookingRules.checkPayable(stored.status(), stored.receiptNo());
+        }, updates);
+        return toResponse(bookingRepository.findById(id));
+    }
+
     private Booking fromRequest(String id, String customerId, BookingRequest req, LocalDateTime createdAt) {
         BookingRules.checkSchedule(req.date(), req.time(), LocalDateTime.now());
         User provider = userRepository.findById(req.providerId())
                 .filter(p -> p.getRole() == Role.PROVIDER && p.isVerified() && p.isEnabled())
                 .orElseThrow(() -> new BadRequestException("Choose a verified provider"));
-        if (!provider.getServices().contains(req.serviceType())) {
+        String serviceType = ServiceNames.normalize(req.serviceType());
+        if (!provider.getServices().contains(serviceType)) {
             throw new BadRequestException("This provider does not offer the selected service");
         }
         String address = req.address().trim();
         String description = req.description().trim();
+        if (provider.getRate() < 1) {
+            throw new BadRequestException("This provider has not set a rate yet");
+        }
         if (address.length() < 5 || description.length() < 10) {
             throw new BadRequestException("Enter a full address and describe the problem in at least 10 characters");
         }
-        return new Booking(id, customerId, provider.getId(), req.serviceType(), req.date(), req.time(),
-                address, description, BookingStatus.PENDING, createdAt);
+        return new Booking(id, customerId, provider.getId(), serviceType, req.date(), req.time(),
+                address, description, BookingStatus.PENDING, createdAt,
+                provider.getRate(), null, null, null, null, null);
     }
 
     /** "Not found" rather than "forbidden", so other people's booking IDs are not revealed. */

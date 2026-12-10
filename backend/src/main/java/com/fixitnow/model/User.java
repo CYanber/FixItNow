@@ -17,10 +17,14 @@ public class User {
     private boolean enabled = true;
     private LocalDateTime createdAt;
     /** Services a provider offers. Empty for other roles. */
-    private List<ServiceType> services = List.of();
+    private List<String> services = List.of();
+    /** Provider price per visit in pesos. 0 means not set. */
+    private int rate;
 
-    public List<ServiceType> getServices() { return services; }
-    public void setServices(List<ServiceType> services) { this.services = services; }
+    public int getRate() { return rate; }
+    public void setRate(int rate) { this.rate = rate; }
+    public List<String> getServices() { return services; }
+    public void setServices(List<String> services) { this.services = services; }
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getFullName() { return fullName; }

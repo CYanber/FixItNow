@@ -5,21 +5,21 @@ import { useAuth } from '../AuthContext.jsx';
 const MENUS = {
   CUSTOMER: [
     { label: 'Dashboard', to: '/customer' },
+    { label: 'Find Providers', to: '/customer/providers' },
     { label: 'My Bookings', to: '/customer/bookings' },
     { label: 'My Profile', to: '/profile' },
-    { label: 'My Reviews' },
   ],
   PROVIDER: [
     { label: 'Dashboard', to: '/provider' },
     { label: 'Booking Requests', to: '/provider/bookings' },
     { label: 'My Profile', to: '/profile' },
-    { label: 'Earnings' },
+    { label: 'Earnings', to: '/provider/earnings' },
   ],
   ADMIN: [
     { label: 'Dashboard & Users', to: '/admin' },
     { label: 'Bookings Overview', to: '/admin/bookings' },
     { label: 'My Profile', to: '/profile' },
-    { label: 'Revenue Reports' },
+    { label: 'Revenue Reports', to: '/admin/revenue' },
   ],
 };
 

@@ -2,8 +2,8 @@ package com.fixitnow.repository;
 
 import com.fixitnow.exception.ApiExceptions.ConflictException;
 import com.fixitnow.model.Role;
-import com.fixitnow.model.ServiceType;
 import com.fixitnow.model.User;
+import com.fixitnow.service.ServiceNames;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
@@ -58,7 +58,8 @@ public class UserRepository {
         data.put("verified", user.isVerified());
         data.put("enabled", user.isEnabled());
         data.put("createdAt", now);
-        data.put("services", user.getServices().stream().map(Enum::name).toList());
+        data.put("services", user.getServices());
+        data.put("rate", user.getRate());
 
         // Check and write in one transaction, so concurrent registrations cannot both succeed.
         boolean created = await(firestore.runTransaction(tx -> {
@@ -78,11 +79,12 @@ public class UserRepository {
         return user;
     }
 
-    public void updateProfile(String id, String fullName, String phone, List<ServiceType> services) {
+    public void updateProfile(String id, String fullName, String phone, List<String> services, int rate) {
         Map<String, Object> data = new HashMap<>();
         data.put("fullName", fullName);
         data.put("phone", phone);
-        data.put("services", services.stream().map(Enum::name).toList());
+        data.put("services", services);
+        data.put("rate", rate);
         await(users.document(id).update(data));
     }
 
@@ -142,8 +144,10 @@ public class UserRepository {
         user.setEnabled(Boolean.TRUE.equals(doc.getBoolean("enabled")));
         Timestamp createdAt = doc.getTimestamp("createdAt");
         user.setCreatedAt(createdAt == null ? null : toLocal(createdAt));
+        Long rate = doc.getLong("rate");
+        user.setRate(rate == null ? 0 : rate.intValue());
         if (doc.get("services") instanceof List<?> names) {
-            user.setServices(names.stream().map(n -> ServiceType.valueOf(String.valueOf(n))).toList());
+            user.setServices(names.stream().map(n -> ServiceNames.normalize(String.valueOf(n))).toList());
         }
         return user;
     }

@@ -1,6 +1,5 @@
 package com.fixitnow.dto;
 
-import com.fixitnow.model.ServiceType;
 import jakarta.validation.constraints.*;
 
 import java.util.List;
@@ -13,6 +12,10 @@ public record ProfileRequest(
         @Pattern(regexp = "^$|^[0-9+()\\-\\s]{7,20}$", message = "Enter a valid phone number")
         String phone,
 
-        List<ServiceType> services
+        List<String> services,
+
+        @Min(value = 0, message = "Rate cannot be negative")
+        @Max(value = 100000, message = "Rate must be at most 100000")
+        Integer rate
 ) {
 }

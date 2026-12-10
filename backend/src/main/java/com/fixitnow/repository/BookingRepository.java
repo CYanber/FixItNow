@@ -4,7 +4,7 @@ import com.fixitnow.exception.ApiExceptions.ConflictException;
 import com.fixitnow.exception.ApiExceptions.NotFoundException;
 import com.fixitnow.model.Booking;
 import com.fixitnow.model.BookingStatus;
-import com.fixitnow.model.ServiceType;
+import com.fixitnow.service.ServiceNames;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
@@ -51,7 +51,7 @@ public class BookingRepository {
         DocumentReference ref = bookings.document();
         Booking booking = new Booking(ref.getId(), draft.customerId(), draft.providerId(), draft.serviceType(),
                 draft.date(), draft.time(), draft.address(), draft.description(), BookingStatus.PENDING,
-                LocalDateTime.now());
+                LocalDateTime.now(), draft.price(), null, null, null, null, null);
         DocumentReference slot = slot(booking);
 
         RuntimeException failure = await(firestore.runTransaction(tx -> {
@@ -119,6 +119,25 @@ public class BookingRepository {
         rethrow(failure);
     }
 
+    /** Changes some fields of a booking (review, payment). The check runs on the stored booking. */
+    public void modify(String id, Consumer<Booking> check, Map<String, Object> updates) {
+        DocumentReference ref = bookings.document(id);
+        RuntimeException failure = await(firestore.runTransaction(tx -> {
+            DocumentSnapshot doc = tx.get(ref).get();
+            if (!doc.exists()) {
+                return new NotFoundException("Booking not found");
+            }
+            try {
+                check.accept(toBooking(doc));
+            } catch (RuntimeException e) {
+                return e;
+            }
+            tx.update(ref, updates);
+            return null;
+        }));
+        rethrow(failure);
+    }
+
     /** Only inactive bookings pass the check, and their slot has already been freed. */
     public void delete(String id, Consumer<Booking> check) {
         DocumentReference ref = bookings.document(id);
@@ -174,12 +193,18 @@ public class BookingRepository {
         Map<String, Object> data = new HashMap<>();
         data.put("customerId", b.customerId());
         data.put("providerId", b.providerId());
-        data.put("serviceType", b.serviceType().name());
+        data.put("serviceType", b.serviceType());
         data.put("date", b.date().toString());
         data.put("time", b.time().toString());
         data.put("address", b.address());
         data.put("description", b.description());
         data.put("status", b.status().name());
+        data.put("price", b.price());
+        data.put("rating", b.rating());
+        data.put("review", b.review());
+        data.put("paymentMethod", b.paymentMethod());
+        data.put("receiptNo", b.receiptNo());
+        data.put("paidAt", b.paidAt());
         data.put("createdAt", Timestamp.ofTimeSecondsAndNanos(
                 b.createdAt().atZone(ZoneId.systemDefault()).toEpochSecond(), 0));
         return data;
@@ -191,13 +216,19 @@ public class BookingRepository {
                 doc.getId(),
                 doc.getString("customerId"),
                 doc.getString("providerId"),
-                ServiceType.valueOf(doc.getString("serviceType")),
+                ServiceNames.normalize(doc.getString("serviceType")),
                 LocalDate.parse(doc.getString("date")),
                 LocalTime.parse(doc.getString("time")),
                 doc.getString("address"),
                 doc.getString("description"),
                 BookingStatus.valueOf(doc.getString("status")),
-                LocalDateTime.ofInstant(createdAt.toDate().toInstant(), ZoneId.systemDefault()));
+                LocalDateTime.ofInstant(createdAt.toDate().toInstant(), ZoneId.systemDefault()),
+                doc.getLong("price") == null ? 0 : doc.getLong("price").intValue(),
+                doc.getLong("rating") == null ? null : doc.getLong("rating").intValue(),
+                doc.getString("review"),
+                doc.getString("paymentMethod"),
+                doc.getString("receiptNo"),
+                doc.getString("paidAt"));
     }
 
     private static void rethrow(RuntimeException failure) {

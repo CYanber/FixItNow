@@ -1,7 +1,6 @@
 package com.fixitnow.dto;
 
 import com.fixitnow.model.Role;
-import com.fixitnow.model.ServiceType;
 import com.fixitnow.model.User;
 
 import java.time.LocalDateTime;
@@ -15,10 +14,11 @@ public record UserResponse(
         Role role,
         boolean verified,
         LocalDateTime createdAt,
-        List<ServiceType> services
+        List<String> services,
+        int rate
 ) {
     public static UserResponse from(User u) {
         return new UserResponse(u.getId(), u.getFullName(), u.getEmail(), u.getPhone(),
-                u.getRole(), u.isVerified(), u.getCreatedAt(), u.getServices());
+                u.getRole(), u.isVerified(), u.getCreatedAt(), u.getServices(), u.getRate());
     }
 }

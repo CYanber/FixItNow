@@ -12,12 +12,18 @@ public record Booking(
         String id,
         String customerId,
         String providerId,
-        ServiceType serviceType,
+        String serviceType,
         LocalDate date,
         LocalTime time,
         String address,
         String description,
         BookingStatus status,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        int price,
+        Integer rating,
+        String review,
+        String paymentMethod,
+        String receiptNo,
+        String paidAt
 ) {
 }
