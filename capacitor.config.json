@@ -1,0 +1,9 @@
+
+{
+  "appId": "com.fixitnow.app",
+  "appName": "FixItNow",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http"
+  }
+}

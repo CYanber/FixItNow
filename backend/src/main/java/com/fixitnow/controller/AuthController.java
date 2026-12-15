@@ -1,6 +1,8 @@
+
 package com.fixitnow.controller;
 
 import com.fixitnow.dto.LoginRequest;
+import com.fixitnow.dto.LoginResponse;
 import com.fixitnow.dto.RegisterRequest;
 import com.fixitnow.dto.UserResponse;
 import com.fixitnow.exception.ApiExceptions.NotFoundException;
@@ -8,6 +10,7 @@ import com.fixitnow.model.User;
 import com.fixitnow.repository.UserRepository;
 import com.fixitnow.security.JwtService;
 import com.fixitnow.service.AuthService;
+
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -29,9 +32,13 @@ public class AuthController {
     private final String cookieName;
     private final boolean cookieSecure;
 
-    public AuthController(AuthService authService, JwtService jwtService, UserRepository userRepository,
-                          @Value("${app.cookie.name}") String cookieName,
-                          @Value("${app.cookie.secure}") boolean cookieSecure) {
+    public AuthController(
+            AuthService authService,
+            JwtService jwtService,
+            UserRepository userRepository,
+            @Value("${app.cookie.name}") String cookieName,
+            @Value("${app.cookie.secure}") boolean cookieSecure) {
+
         this.authService = authService;
         this.jwtService = jwtService;
         this.userRepository = userRepository;
@@ -40,36 +47,53 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<UserResponse> register(
+            @Valid @RequestBody RegisterRequest request) {
+
         User user = authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(user));
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(UserResponse.from(user));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+
         User user = authService.authenticate(request);
         String token = jwtService.generateToken(user.getEmail());
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, buildCookie(token, jwtService.getExpiration()).toString())
-                .body(UserResponse.from(user));
+                .header(
+                    HttpHeaders.SET_COOKIE,
+                    buildCookie(token, jwtService.getExpiration()).toString()
+                )
+                .body(LoginResponse.from(user, token));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
-        // Expire the cookie immediately so the browser discards the session.
+
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, buildCookie("", Duration.ZERO).toString())
+                .header(
+                    HttpHeaders.SET_COOKIE,
+                    buildCookie("", Duration.ZERO).toString()
+                )
                 .build();
     }
 
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
+
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new NotFoundException("User not found"));
+
         return UserResponse.from(user);
     }
 
     private ResponseCookie buildCookie(String value, Duration maxAge) {
+
         return ResponseCookie.from(cookieName, value)
                 .httpOnly(true)
                 .secure(cookieSecure)
